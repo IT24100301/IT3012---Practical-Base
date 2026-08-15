@@ -113,7 +113,8 @@ class VisualGridHuntGame:
                 self.collision = True
 
     def is_done(self) -> bool:
-        return len(self.food_positions) == 0 or self.steps >= 60 or self.collision
+        # Increased step limit from 60 to 300 so DFS has enough steps to clean everything
+        return len(self.food_positions) == 0 or self.steps >= 300 or self.collision
 
 
 class GridGameGUI:
@@ -122,10 +123,8 @@ class GridGameGUI:
         self.root.title("IT3012 - Scalable Multi-Agent Grid Hunt")
         self.env = VisualGridHuntGame(width=width, height=height, num_food=num_food, num_opponents=num_opponents, num_traps=num_traps, custom_walls=walls)
         
-        # ----------------------------------------------------
-        # Initialize SearchAgent here!
-        # Change active_algo between 'BFS', 'DFS', or 'UCS' to observe differences
-        self.agent = SearchAgent(active_algo='BFS') 
+        # Change active_algo between 'BFS', 'DFS', or 'UCS'
+        self.agent = SearchAgent(active_algo='DFS') 
 
         max_canvas_dim = 600
         self.cell_size = max(20, min(max_canvas_dim // self.env.width, max_canvas_dim // self.env.height))
@@ -165,7 +164,7 @@ class GridGameGUI:
                 self.label.config(text=f"Score: {self.env.score} | Steps: {self.env.steps} | Action: {action}")
                 self.root.after(200, step)
             else:
-                self.label.config(text=f"Finished! Final Score: {self.env.score}")
+                self.label.config(text=f"Finished! Total steps: {self.env.steps}")
                 self.btn.config(state="normal")
         step()
 
