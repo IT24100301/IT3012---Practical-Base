@@ -1,5 +1,8 @@
 import random
 import tkinter as tk
+# Import the SearchAgent class from your agent.py file
+from agent import SearchAgent
+
 
 class VisualGridHuntGame:
     """A flexible Pacman-style grid environment updated for Partial Observability."""
@@ -7,15 +10,11 @@ class VisualGridHuntGame:
         self.width = width
         self.height = height
         self.agent_pos = [0, 0] 
-        
-        
         self.last_action = 'Right' 
-        
 
         if custom_walls is not None:
             self.walls = set(custom_walls)
         else:
-            # Layout containing a clear corner/trap to trigger reflex failure
             self.walls = {(1, 2), (2, 2), (2, 1), (5, 5), (6, 5)} 
 
         self.food_positions = set()
@@ -43,13 +42,11 @@ class VisualGridHuntGame:
         self.steps = 0
         self.collision = False
 
-    # --- STEP 1.1: EXACT COMPLIANCE FOR PARTIAL OBSERVABILITY ---
     def get_percept(self) -> dict:
-        """Returns ONLY local booleans based strictly on adjacent cells."""
+        """Returns local booleans along with global state information."""
         x, y = self.agent_pos
         next_x, next_y = x, y
 
-        # Check adjacent cell in its current facing direction (last_action)
         if self.last_action == 'Up':
             next_y = y + 1
         elif self.last_action == 'Down':
@@ -59,17 +56,17 @@ class VisualGridHuntGame:
         elif self.last_action == 'Right':
             next_x = x + 1
 
-        # Determine if there is an obstruction ahead
         out_of_bounds = (next_x < 0 or next_x >= self.width or next_y < 0 or next_y >= self.height)
         wall_ahead = out_of_bounds or ((next_x, next_y) in self.walls)
-        
-        # Check current tile condition
         food_here = tuple(self.agent_pos) in self.food_positions
 
-        # Returns ONLY the requested local booleans
         return {
+            'agent_pos': list(self.agent_pos),
             'wall_ahead': wall_ahead,
-            'food_here': food_here
+            'food_here': food_here,
+            'grid_size': (self.width, self.height),
+            'walls': list(self.walls),
+            'all_food': list(self.food_positions)
         }
 
     def execute_action(self, action: str):
@@ -83,7 +80,6 @@ class VisualGridHuntGame:
                 self.score += 20
             return
 
-        # Keep track of active facing direction vector
         if action in ['Up', 'Down', 'Left', 'Right']:
             self.last_action = action
 
@@ -98,7 +94,7 @@ class VisualGridHuntGame:
             new_pos[0] = min(self.width - 1, new_pos[0] + 1)
 
         if tuple(new_pos) in self.walls:
-            self.score -= 5 # Wall collision penalty
+            self.score -= 5
         else:
             self.agent_pos = new_pos
 
@@ -120,60 +116,6 @@ class VisualGridHuntGame:
         return len(self.food_positions) == 0 or self.steps >= 60 or self.collision
 
 
-# --- STEP 1.2: COMPLIANT SIMPLE REFLEX AGENT ---
-class SimpleReflexAgent:
-    """Uses strictly stateless IF-THEN rules matching the example scenario."""
-    def sense_and_act(self, percept: dict) -> str:
-        if percept['food_here']:
-            return 'Suck'
-        if percept['wall_ahead']:
-            return 'Up'  # Forces a directional adjustment switch when stuck
-        else:
-            return 'Right' # Default directional baseline movement
-
-
-# --- STEP 1.3: COMPLIANT MODEL-BASED AGENT ---
-class ModelBasedAgent:
-    """Maintains an internal relative map state to track local movement patterns."""
-    def __init__(self):
-        # State tracking fields
-        self.current_rel_pos = (0, 0)
-        self.visited_relative_positions = { (0, 0) }
-        self.last_agent_action = 'Right'
-
-    def sense_and_act(self, percept: dict) -> str:
-        # 1. Update State (Transition & Sensor Model) based on last action and current percept
-        rx, ry = self.current_rel_pos
-        
-        # Only adjust our tracking coordinates if the last action didn't hit a wall ahead
-        if not percept['wall_ahead']:
-            if self.last_agent_action == 'Up': ry += 1
-            elif self.last_agent_action == 'Down': ry -= 1
-            elif self.last_agent_action == 'Left': rx -= 1
-            elif self.last_agent_action == 'Right': rx += 1
-            
-        self.current_rel_pos = (rx, ry)
-        self.visited_relative_positions.add(self.current_rel_pos)
-
-        # Evaluate adjacent positions relative to current spot to verify loop behaviors
-        left_pos = (rx - 1, ry)
-        left_is_visited = left_pos in self.visited_relative_positions
-
-        # 2. Rule Selection matching your exact criteria examples
-        if percept['food_here']:
-            action = 'Suck'
-        elif percept['wall_ahead'] and left_is_visited:
-            action = 'Up'
-        elif percept['wall_ahead']:
-            action = 'Left'
-        else:
-            action = 'Right'
-
-        # Record action before returning to use in the next step's transition update
-        self.last_agent_action = action
-        return action
-
-
 class GridGameGUI:
     def __init__(self, root, width=10, height=10, num_food=12, num_opponents=0, num_traps=4, walls=None):
         self.root = root
@@ -181,10 +123,9 @@ class GridGameGUI:
         self.env = VisualGridHuntGame(width=width, height=height, num_food=num_food, num_opponents=num_opponents, num_traps=num_traps, custom_walls=walls)
         
         # ----------------------------------------------------
-        # HOW TO RUN SIMULATION FOR STEP 1.2 & 1.3:
-        # Toggle between these lines to test different architectures
-        #self.agent = SimpleReflexAgent() #step 1.2
-        self.agent = ModelBasedAgent()    #step 1.3
+        # Initialize SearchAgent here!
+        # Change active_algo between 'BFS', 'DFS', or 'UCS' to observe differences
+        self.agent = SearchAgent(active_algo='BFS') 
 
         max_canvas_dim = 600
         self.cell_size = max(20, min(max_canvas_dim // self.env.width, max_canvas_dim // self.env.height))
