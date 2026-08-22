@@ -113,7 +113,6 @@ class VisualGridHuntGame:
                 self.collision = True
 
     def is_done(self) -> bool:
-        # Increased step limit from 60 to 300 so DFS has enough steps to clean everything
         return len(self.food_positions) == 0 or self.steps >= 300 or self.collision
 
 
@@ -123,8 +122,8 @@ class GridGameGUI:
         self.root.title("IT3012 - Scalable Multi-Agent Grid Hunt")
         self.env = VisualGridHuntGame(width=width, height=height, num_food=num_food, num_opponents=num_opponents, num_traps=num_traps, custom_walls=walls)
         
-        # Change active_algo between 'BFS', 'DFS', or 'UCS'
-        self.agent = SearchAgent(active_algo='DFS') 
+        # Inject SearchAgent configured with A* algorithm
+        self.agent = SearchAgent(active_algo='AStar') 
 
         max_canvas_dim = 600
         self.cell_size = max(20, min(max_canvas_dim // self.env.width, max_canvas_dim // self.env.height))
@@ -167,6 +166,7 @@ class GridGameGUI:
                 self.label.config(text=f"Finished! Total steps: {self.env.steps}")
                 self.btn.config(state="normal")
         step()
+
 
 if __name__ == "__main__":
     root = tk.Tk()
